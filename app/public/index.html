@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threads Poster</title>
+<style>
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#111; --muted:#6b6b6b; --line:#e6e3dc; --soft:#f0eee8;
+  --accent:#111; --ok:#1f8a4c; --okbg:#e5f4ea; --warn:#a86400; --warnbg:#fbf0dc; --err:#c0352b; --errbg:#fbe6e3;
+  --info:#2d5bd7; --infobg:#e7edfc; --test:#7a4fd1; --testbg:#efe9fb;
+  --r:14px; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 18px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e0e0f; --panel:#18181a; --ink:#f2f2f2; --muted:#9a9a9f; --line:#2a2a2e; --soft:#212124; --accent:#f2f2f2;
+  --okbg:#14301f; --ok:#5fd08f; --warnbg:#33270f; --warn:#f0b65a; --errbg:#3a1714; --err:#ff8a80; --infobg:#17223f; --info:#8fb0ff; --testbg:#261d3a; --test:#b79cff;
+}}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+button.ghost{border-color:transparent;background:transparent;padding:6px 8px;color:var(--muted)}
+button.ghost:hover{color:var(--ink);background:var(--soft)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{resize:vertical}
+input:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-color:var(--muted)}
+a{color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.logo svg{width:28px;height:28px}
+.grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--okbg)}
+.mode{font-weight:700;letter-spacing:.02em;font-size:12px;text-transform:uppercase;cursor:pointer}
+.mode.test{background:var(--testbg);color:var(--test);border-color:transparent}
+.mode.live{background:var(--okbg);color:var(--ok);border-color:transparent}
+.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:2px}
+.stat .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.panel>h2{font-size:15px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.panel>h2 .grow{flex:1}
+.pbody{padding:14px 16px}
+.hint{font-size:12.5px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;white-space:nowrap;border:0;background:transparent;padding:7px 6px;font-size:13px;border-radius:8px;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
+.detect{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pill{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.pill.bad{background:var(--errbg);color:var(--err)}
+.preview{max-height:220px;overflow:auto;border:1px dashed var(--line);border-radius:10px;padding:6px;margin-top:8px}
+.preview div{font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--soft);display:flex;gap:8px}
+.preview div:last-child{border:0}
+.preview b{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-weight:600}
+.preview span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.day{padding:4px 16px 10px}
+.dayh{position:sticky;top:0;background:var(--panel);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:12px 0 8px;font-weight:600;z-index:1;display:flex;gap:8px}
+.post{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--soft);align-items:start}
+.post:first-of-type{border-top:0}
+.time{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.time small{display:block;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
+.txt{max-width:620px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.txt.open{-webkit-line-clamp:unset}
+.meta{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.badge{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.b-queued{background:var(--infobg);color:var(--info)}
+.b-publishing{background:var(--warnbg);color:var(--warn)}
+.b-published{background:var(--okbg);color:var(--ok)}
+.b-test{background:var(--testbg);color:var(--test)}
+.b-failed{background:var(--errbg);color:var(--err)}
+.b-missed{background:var(--warnbg);color:var(--warn)}
+.post.publishing{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.post.next .time{color:var(--info)}
+.acts{display:flex;gap:2px}
+.err{color:var(--err);font-size:12.5px;margin-top:4px}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+
+.log{max-height:340px;overflow:auto;font-size:12.5px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.log div{display:flex;gap:10px;padding:6px 16px;border-top:1px solid var(--soft)}
+.log time{color:var(--muted);white-space:nowrap}
+.l-ok{color:var(--ok)} .l-warn{color:var(--warn)} .l-error{color:var(--err)}
+.log div.fresh{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:var(--infobg)}}
+
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:var(--panel);color:var(--ink);width:min(680px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dh{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:17px;flex:1}
+.db{padding:16px 20px;max-height:72vh;overflow:auto}
+.df{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.sec{margin-bottom:20px}
+.sec h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+label.f{display:block;font-size:13px;margin:10px 0 4px;color:var(--muted)}
+.switch{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}
+.switch input{width:auto}
+ol.steps{padding-left:20px;margin:6px 0;font-size:13.5px}
+ol.steps li{margin:5px 0}
+details summary{cursor:pointer;font-weight:600;font-size:13.5px;margin:6px 0}
+code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.stats .k{font-size:12px;color:var(--muted)}
+.stats .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stats .s{font-size:12px;color:var(--muted)}
+.up{color:var(--ok)} .down{color:var(--err)}
+.charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:14px 16px}
+.charts h3,.topw h3{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0}
+.bars .bar{width:100%;background:var(--soft);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars .bar.best{background:var(--ok)}
+.bars .bar.slot{box-shadow:inset 0 -3px 0 var(--info)}
+.bars .lb{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bars .b:hover .bar{filter:brightness(.9)}
+.topw{padding:0 16px 14px}
+.top{display:grid;gap:2px}
+.top a{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:7px 8px;border-radius:8px;text-decoration:none;font-size:13.5px;align-items:center}
+.top a:hover{background:var(--soft)}
+.top .tv{font-weight:700;font-variant-numeric:tabular-nums}
+.top .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .tm{color:var(--muted);font-size:12px;white-space:nowrap}
+.pstat{display:inline-flex;gap:10px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:3px;border-radius:10px}
+.tabs button{border:0;background:transparent;padding:6px 14px;border-radius:8px;color:var(--muted);font-size:14px}
+.sites button.on{background:#111;color:#fff}
+.tabs button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.idea{padding:14px 16px;border-top:1px solid var(--soft)}
+.idea:first-child{border-top:0}
+.idea .src{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.idea .itxt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;max-width:640px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.idea .itxt.open{-webkit-line-clamp:unset}
+.idea .iacts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.idea.used{opacity:.55}
+.var{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg);max-width:680px}
+.var .vh{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.var textarea{font-size:14.5px}
+.var .vacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.warnbox{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--info);background:var(--infobg)}
+.prog{height:6px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.prog>div{height:100%;width:0;background:var(--ok);transition:width .2s}
+.vprev{width:100%;max-height:320px;border-radius:10px;background:#000;margin-top:10px;display:none}
+.reel{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding:12px 16px;border-top:1px solid var(--soft);align-items:start}
+.reel:first-child{border-top:0}
+.reel video,.reel .ph{width:92px;height:164px;object-fit:cover;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:28px}
+.b-reel{background:#fde7f3;color:#b0286f}
+@media(prefers-color-scheme:dark){.b-reel{background:#3a1530;color:#ff8fc8}}
+.b-processing{background:var(--warnbg);color:var(--warn)}
+@media (max-width:960px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.wrap{padding:14px 16px}.hero{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:1fr}}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.imgs .im{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid var(--line,#ddd)}
+.imgs .im img{width:100%;height:100%;object-fit:cover;display:block}
+.imgs .im button{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:22px;cursor:pointer}
+.imgadd{display:inline-block;cursor:pointer;padding:7px 12px;border-radius:10px;border:1px dashed var(--line,#ccc);margin-top:2px}
+.pimgs{display:flex;gap:6px;margin:6px 0 2px}
+.pimgs img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#ddd)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 192 192" fill="currentColor" aria-hidden="true"><path d="M141.5 88.99a66 66 0 0 0-2.5-1.13c-1.47-27.08-16.27-42.59-41.12-42.75h-.34c-14.87 0-27.23 6.35-34.85 17.9l13.67 9.38c5.68-8.63 14.6-10.46 21.19-10.46h.23c8.18.05 14.36 2.43 18.36 7.07 2.91 3.38 4.86 8.05 5.83 13.94a106 106 0 0 0-23.53-1.13c-23.67 1.36-38.89 15.17-37.87 34.36.52 9.73 5.37 18.1 13.65 23.57 7 4.62 16.02 6.88 25.4 6.37 12.39-.68 22.11-5.41 28.89-14.05 5.15-6.56 8.41-15.07 9.85-25.79 5.9 3.56 10.28 8.25 12.7 13.89 4.11 9.58 4.35 25.33-8.49 38.17-11.25 11.24-24.78 16.1-45.22 16.25-22.68-.17-39.83-7.44-50.98-21.61C35.96 139.71 30.6 120.31 30.4 96c.2-24.31 5.56-43.71 15.94-57.67 11.15-14.17 28.3-21.44 50.98-21.61 22.85.17 40.3 7.48 51.88 21.73 5.68 6.99 9.96 15.78 12.78 26.03l16.02-4.27c-3.41-12.6-8.78-23.46-16.08-32.44C147.11 9.6 125.2.2 97.07 0h-.11C68.9.2 47.27 9.64 32.68 28.07 19.69 44.49 13 67.32 12.78 95.93v.14c.22 28.61 6.91 51.44 19.9 67.86 14.59 18.43 36.22 27.87 64.28 28.07h.11c24.95-.17 42.53-6.7 57.02-21.17 18.95-18.93 18.38-42.67 12.13-57.25-4.48-10.45-13.02-18.94-24.72-24.59Zm-43.08 40.5c-10.44.59-21.28-4.1-21.82-14.14-.4-7.44 5.3-15.75 22.46-16.74 1.97-.11 3.9-.17 5.79-.17 6.23 0 12.07.61 17.37 1.77-1.98 24.7-13.58 28.71-23.8 29.28Z"/></svg>
+      <span id="siteName">Threads Poster</span>
+    </div>
+    <div class="tabs sites" id="sites" style="display:none"></div>
+    <span class="chip" id="acct"><span class="dot"></span><span>не подключён</span></span>
+    <span class="chip mode test" id="mode" title="Переключить режим">Тестовый режим</span>
+    <div class="tabs" id="tabs"><button data-v="schedule" class="on">Расписание</button><button data-v="reels">Reels</button><button data-v="ideas">Идеи</button></div>
+    <div class="grow"></div>
+    <span class="clock" id="clock"></span>
+    <button id="openSettings">Настройки</button>
+    <a href="/logout" id="logout" class="hint" style="display:none">Выйти</a>
+  </header>
+
+  <div id="scheduleView">
+  <section class="hero">
+    <div class="stat"><div class="k">Следующий пост</div><div class="v" id="nextIn">—</div><div class="s" id="nextTxt">Очередь пуста</div></div>
+    <div class="stat"><div class="k">В очереди</div><div class="v" id="cQueued">0</div><div class="s" id="cQueuedS">&nbsp;</div></div>
+    <div class="stat"><div class="k">Сегодня вышло</div><div class="v" id="cToday">0</div><div class="s" id="cTodayS">&nbsp;</div></div>
+    <div class="stat"><div class="k">Проблемы</div><div class="v" id="cBad">0</div><div class="s">ошибки и пропуски</div></div>
+  </section>
+
+  <section class="panel" id="statsPanel" style="margin-bottom:16px;display:none">
+    <h2>Статистика <span class="grow"></span><span class="hint" id="statsUpd"></span><button class="ghost" id="statsRefresh" title="Обновить сейчас">↻</button><button class="ghost" id="statsToggle">свернуть</button></h2>
+    <div id="statsBody">
+      <div class="stats">
+        <div><div class="k">Подписчики</div><div class="v" id="stF">—</div><div class="s" id="stFs">&nbsp;</div></div>
+        <div><div class="k">Просмотры постов за 7 дней</div><div class="v" id="stPV">—</div><div class="s" id="stPVs">&nbsp;</div></div>
+        <div><div class="k">Просмотры профиля за 7 дней</div><div class="v" id="stPr">—</div><div class="s" id="stPrs">&nbsp;</div></div>
+        <div><div class="k">Обычный пост набирает</div><div class="v" id="stMed">—</div><div class="s">медиана последних 30 постов</div></div>
+      </div>
+      <div class="charts">
+        <div><h3>Лучшее время по вашим постам <span id="stSample"></span></h3><div class="bars" id="byHour"></div>
+          <div class="hint" style="margin-top:8px">Высота — сколько обычно набирает пост, вышедший в этот час. <span style="color:var(--ok)">■</span> лучшие часы (где было от 3 постов) · синяя черта — ваши текущие слоты. Часы без постов пустые.</div></div>
+        <div><h3>По дням недели</h3><div class="bars" id="byDow"></div></div>
+      </div>
+      <div class="topw"><h3>Топ-10 постов за всё время</h3><div class="top" id="topPosts"></div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div style="display:grid;gap:16px">
+      <section class="panel">
+        <h2>Новые посты</h2>
+        <div class="pbody">
+          <textarea id="compose" rows="9" placeholder="Вставьте один или несколько постов.&#10;&#10;Между постами — строка из трёх дефисов:&#10;---&#10;Следующий пост…"></textarea>
+          <div class="detect" id="detect"></div>
+          <div class="seg" id="modeSeg">
+            <button data-m="slots" class="on">По лучшему времени</button>
+            <button data-m="at">Своё время</button>
+            <button data-m="now">Сейчас</button>
+          </div>
+          <div id="atBox" style="display:none;margin-top:10px" class="two">
+            <div><label class="f">Первый пост</label><input type="datetime-local" id="atTime"></div>
+            <div><label class="f">Шаг между постами, мин</label><input type="number" id="atStep" value="120" min="1"></div>
+          </div>
+          <div class="preview" id="preview" style="display:none"></div>
+          <div class="row" style="margin-top:12px">
+            <span class="hint grow" id="addHint">Лимит Threads — 500 символов на пост</span>
+            <button class="primary" id="addBtn" disabled>Добавить</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Журнал <span class="grow"></span><span class="hint" id="live">● в эфире</span></h2>
+        <div class="log" id="log"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>Расписание <span class="grow"></span>
+        <div class="seg" id="filterSeg" style="font-weight:400">
+          <button data-f="upcoming" class="on">Впереди</button>
+          <button data-f="done">Вышло</button>
+          <button data-f="all">Все</button>
+        </div>
+      </h2>
+      <div id="timeline"></div>
+    </section>
+  </div>
+  </div>
+  <div id="reelsView" style="display:none">
+    <div class="grid">
+      <section class="panel">
+        <h2>Новый Reels <span class="grow"></span><span class="hint" id="igState"></span></h2>
+        <div class="pbody">
+          <div class="drop" id="drop">🎬 Перетащите видео сюда или нажмите, чтобы выбрать<br><span class="hint">mp4 или mov, вертикальное 9:16, от 3 сек до 15 мин, до 1 ГБ</span></div>
+          <input type="file" id="reelFile" accept="video/mp4,video/quicktime,.mp4,.mov" style="display:none">
+          <div class="prog" id="reelProg"><div></div></div>
+          <div class="hint" id="reelUpInfo" style="margin-top:6px"></div>
+          <video class="vprev" id="reelPrev" controls playsinline muted></video>
+          <label class="f">Подпись</label>
+          <textarea id="reelCaption" rows="5" placeholder="Текст под роликом, можно с хэштегами"></textarea>
+          <div class="hint" id="reelCapCount" style="text-align:right">0/2200</div>
+          <label class="switch"><input type="checkbox" id="reelTrial" checked> <span><b>Пробный Reels</b> — сначала показывается только тем, кто на вас не подписан</span></label>
+          <div id="trialBox" style="margin:0 0 6px 28px">
+            <div class="seg" id="trialSeg">
+              <button data-t="MANUAL" class="on">Показать подписчикам — вручную</button>
+              <button data-t="SS_PERFORMANCE">Автоматически, если зайдёт</button>
+            </div>
+            <div class="hint" style="margin-top:6px" id="trialHint">Вы сами решаете в приложении Instagram, показывать ли ролик подписчикам.</div>
+          </div>
+          <label class="f">Когда</label>
+          <div class="seg" id="reelWhen">
+            <button data-w="slot" class="on" id="reelSlotBtn">Ближайшее окно</button>
+            <button data-w="at">Своё время</button>
+            <button data-w="now">Сейчас</button>
+          </div>
+          <input type="datetime-local" id="reelAt" style="margin-top:8px;display:none">
+          <div class="row" style="margin-top:12px"><span class="hint grow" id="reelHint"></span><button class="primary" id="reelGo" disabled>Поставить в очередь</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Reels <span class="grow"></span><span class="hint">окна: <span id="reelSlotsTxt"></span></span></h2>
+        <div id="reelList"></div>
+      </section>
+    </div>
+  </div>
+  <div id="ideasView" style="display:none">
+    <div class="grid">
+      <div style="display:grid;gap:16px">
+        <section class="panel">
+          <h2>Слова для поиска</h2>
+          <div class="pbody">
+            <textarea id="kwInput" rows="5" placeholder="Через запятую или с новой строки"></textarea>
+            <div class="row" style="margin-top:10px">
+              <span class="hint grow" id="searchInfo"></span>
+              <button id="kwSave">Сохранить</button>
+              <button class="primary" id="searchNow">Искать сейчас</button>
+            </div>
+            <div class="hint" style="margin-top:8px">Программа ищет популярные посты по этим словам раз в 6 часов. Threads не показывает цифры чужих постов, поэтому порядок — по популярности в поиске Threads.</div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Добавить пост вручную</h2>
+          <div class="pbody">
+            <textarea id="manualText" rows="5" placeholder="Вставьте текст поста, который залетел"></textarea>
+            <input id="manualLink" placeholder="Ссылка (необязательно)" style="margin-top:8px">
+            <div class="row" style="margin-top:10px"><span class="grow"></span><button class="primary" id="manualAdd">Добавить в идеи</button></div>
+          </div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Идеи <span class="grow"></span>
+          <div class="seg" id="ideaSeg" style="font-weight:400">
+            <button data-s="found" class="on">Найдено</button>
+            <button data-s="own">Мои хиты</button>
+          </div>
+        </h2>
+        <div id="ideasBox"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog id="settings">
+  <div class="dh"><h3>Настройки</h3><button class="ghost" data-close>✕</button></div>
+  <div class="db">
+    <div class="sec">
+      <h4>Подключение к Threads</h4>
+      <div id="connState" class="hint" style="margin-bottom:8px"></div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">
+        <b>Вход через Threads</b> <span class="hint">— рекомендуется: все права и токен на 60 дней сразу</span>
+        <div class="two">
+          <div><label class="f">ID приложения Threads</label><input id="appId" placeholder="15–16 цифр" autocomplete="off"></div>
+          <div><label class="f">Секрет приложения Threads</label><input id="appSecret2" type="password" placeholder="32 символа" autocomplete="off"></div>
+        </div>
+        <label class="f">Этот адрес впишите в Meta в «URL-адрес обратного вызова для перенаправления»</label>
+        <div class="row"><input id="redirUrl" readonly><button id="copyRedir" type="button">Копировать</button></div>
+        <div class="row" style="margin-top:10px"><span class="grow hint">Где взять: Сценарии использования → Доступ к API Threads → Настроить → Настройки (вверху страницы)</span><button class="primary" id="oauthGo" type="button">Войти через Threads</button></div>
+      </div>
+      <details><summary>Или вставить токен вручную</summary>
+      <label class="f">Токен доступа (Access Token)</label>
+      <input id="token" type="password" placeholder="THAA…" autocomplete="off">
+      <label class="f">Секрет приложения (App Secret) — необязательно, помогает получить токен на 60 дней</label>
+      <input id="appSecret" type="password" placeholder="32 символа" autocomplete="off">
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button class="primary" id="saveToken">Подключить</button>
+        <button id="disconnect">Отключить</button>
+      </div>
+      </details>
+      <details style="margin-top:12px">
+        <summary>Где взять токен — пошагово</summary>
+        <ol class="steps">
+          <li>Откройте <a href="https://developers.facebook.com/apps" target="_blank">developers.facebook.com/apps</a>, войдите через Facebook (если просит — подтвердите аккаунт разработчика телефоном).</li>
+          <li><b>Создать приложение</b> → имя «Threads Poster» → сценарий <b>«Доступ к API Threads»</b> → бизнес-портфолио не подключать → <b>Создать приложение</b>.</li>
+          <li>Слева <b>Сценарии использования</b> → у «Доступ к API Threads» нажмите <b>Настроить</b> → <b>Разрешения</b>: добавьте <code>threads_content_publish</code> (<code>threads_basic</code> уже есть).</li>
+          <li>Там же вкладка <b>Настройки</b>: во все поля «URL-адрес обратного вызова» (перенаправление, отмена авторизации, удаление) впишите <code>https://localhost/</code> → <b>Сохранить</b>.</li>
+          <li>Слева <b>Роли приложения → Роли</b> → <b>Добавить людей</b> → роль <b>Тестировщик Threads</b> → ваш ник в Threads.</li>
+          <li>Примите приглашение: <a href="https://www.threads.com/settings/account" target="_blank">threads.com</a> → Настройки → Аккаунт → <b>Разрешения для сайтов</b> → <b>Приглашения</b> → Принять.</li>
+          <li>Снова Сценарии использования → Настроить → <b>Настройки</b> → блок <b>«Генератор маркеров доступа пользователя»</b> → <b>Сгенерировать маркер доступа</b> напротив вашего аккаунта → разрешите → скопируйте (маркер = токен).</li>
+          <li>Секрет: слева <b>Настройки приложения → Основное → Секрет приложения → Показать</b>.</li>
+          <li>Вставьте сюда и нажмите «Подключить». Потом переключите режим на «Боевой».</li>
+        </ol>
+        <div class="hint">Программа сама продлевает токен раз в ~10 дней, пока программа запускается хотя бы раз в пару недель.</div>
+      </details>
+    </div>
+
+    <div class="sec">
+      <h4>Instagram (для Reels)</h4>
+      <div id="igConnState" class="hint" style="margin-bottom:8px"></div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">
+        <b>Единый вход Meta</b> <span class="hint">— основной способ для новых приложений</span>
+        <div class="two">
+          <div><label class="f">ID приложения (Настройки → Основное)</label><input id="fbAppId" autocomplete="off"></div>
+          <div><label class="f">Секрет приложения</label><input id="fbAppSecret" type="password" placeholder="32 символа" autocomplete="off"></div>
+        </div>
+        <label class="f">ID конфигурации (Instagram API → API setup with Unified login → шаг 1)</label><input id="fbConfigId" autocomplete="off">
+        <label class="f">Этот адрес впишите там же в «URL переадресации»</label>
+        <div class="row"><input id="fbRedirUrl" readonly><button id="copyFbRedir" type="button">Копировать</button></div>
+        <div class="row" style="margin-top:10px"><span class="grow hint">Откроется окно Meta — отметьте свой Instagram</span><button class="primary" id="fbOauthGo" type="button">Подключить Instagram</button></div>
+      </div>
+      <details><summary>Другие способы</summary>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px">
+        <div class="two">
+          <div><label class="f">ID приложения Instagram</label><input id="igAppId" placeholder="число" autocomplete="off"></div>
+          <div><label class="f">Секрет приложения Instagram</label><input id="igAppSecret" type="password" placeholder="32 символа" autocomplete="off"></div>
+        </div>
+        <label class="f"><b>Проще всего:</b> вставьте готовый ключ (маркер доступа) Instagram из кабинета Meta</label>
+        <div class="row"><input id="igToken" type="password" placeholder="IGAA…" autocomplete="off"><button class="primary" id="igTokenSave" type="button">Подключить</button></div>
+        <details style="margin-top:10px"><summary>Или вход через Instagram (ID + секрет)</summary>
+        <label class="f">Этот адрес впишите в Meta: Instagram → «Настроить вход в бизнес-аккаунт Instagram» → URL перенаправления</label>
+        <div class="row"><input id="igRedirUrl" readonly><button id="copyIgRedir" type="button">Копировать</button></div>
+        <div class="row" style="margin-top:10px"><span class="grow hint">Аккаунт Instagram должен быть профессиональным (Автор или Бизнес)</span><button id="igDisconnect" type="button">Отключить</button><button class="primary" id="igOauthGo" type="button">Войти через Instagram</button></div>
+        </details>
+      </div>
+      </details>
+    </div>
+
+    <div class="sec">
+      <h4>ИИ для переделки постов</h4>
+      <div id="aiState" class="hint" style="margin-bottom:8px"></div>
+      <label class="f">Ключ Claude API</label>
+      <div class="row"><input id="aiKey" type="password" placeholder="sk-ant-…" autocomplete="off"><button id="saveAiKey">Сохранить</button></div>
+      <label class="f">Биография и правила для текстов — Claude берёт факты только отсюда</label>
+      <textarea id="bioText" rows="6" placeholder="Вставьте биографию (markdown)"></textarea>
+      <div class="row" style="margin-top:6px"><span class="grow hint" id="bioInfo"></span><button id="bioSave" type="button">Сохранить биографию</button></div>
+      <p class="hint">Где взять: <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> → API Keys → Create Key. Пополните баланс в Billing (хватит и $5). Одна переделка (3 варианта) стоит примерно 10–15 ₸. Подписка Claude для этого не подходит — это отдельная оплата.</p>
+    </div>
+
+    <div class="sec">
+      <h4>Режим</h4>
+      <label class="switch"><input type="checkbox" id="sLive"> <span><b>Боевой режим</b> — посты реально уходят в Threads. Выключено = тестовый прогон.</span></label>
+    </div>
+
+    <div class="sec">
+      <h4>Лучшее время (по часам компьютера)</h4>
+      <div class="two">
+        <div><label class="f">Будни</label><input id="sWd" placeholder="08:30, 10:00, …"></div>
+        <div><label class="f">Выходные</label><input id="sWe" placeholder="10:00, 11:30, …"></div>
+      </div>
+      <p class="hint">По умолчанию: утренний пик 8–11 (исследование Buffer 2026, 2,5 млн постов: лучшие часы — 9–10 утра в будни, четверг 9:00 — максимум), плюс обед и вечер. Через 2–3 недели посмотрим вашу статистику в Threads Insights и подстроим.</p>
+    </div>
+
+    <div class="sec">
+      <h4>Поведение</h4>
+      <div class="two">
+        <div><label class="f">Минимум минут между постами</label><input type="number" id="sGap" min="1" max="240"></div>
+        <div><label class="f">Не публиковать, если опоздал больше чем на, ч (0 = всегда публиковать)</label><input type="number" id="sLate" min="0" max="72"></div>
+      </div>
+      <label class="switch mac-only"><input type="checkbox" id="sAwake"> <span>Не давать Маку засыпать, пока есть посты на ближайшие сутки</span></label>
+      <label class="switch mac-only"><input type="checkbox" id="sNotify"> <span>Уведомления macOS при публикации <button class="ghost" id="testNotify" type="button">проверить</button></span></label>
+    </div>
+  </div>
+  <div class="df"><button data-close>Отмена</button><button class="primary" id="saveSettings">Сохранить</button></div>
+</dialog>
+
+<dialog id="editDlg">
+  <div class="dh"><h3 id="editTitle">Пост</h3><button class="ghost" data-close>✕</button></div>
+  <div class="db">
+    <textarea id="eText" rows="8"></textarea>
+    <div class="hint" id="eCount" style="text-align:right;margin-top:4px"></div>
+    <div class="hint">Цепочка: отдельная строка <b>+++</b> — следующая часть уйдёт ответом на предыдущую.</div>
+    <label class="f">Время публикации</label>
+    <input type="datetime-local" id="eTime">
+    <div id="eImgBox">
+      <label class="f">Картинки (до 10; одна — обычный пост, несколько — карусель)</label>
+      <div id="eImgs" class="imgs"></div>
+      <label class="ghost imgadd">＋ Добавить картинки<input type="file" id="eImgInput" accept="image/*" multiple hidden></label>
+      <div class="hint" id="eImgHint"></div>
+    </div>
+  </div>
+  <div class="df"><button data-close>Отмена</button><button class="primary" id="eSave">Сохранить</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+let S = null, skew = 0, mode = 'slots', filter = 'upcoming', lastLogId = 0, editId = null;
+const MAXLEN = 500;
+const clen = (s) => [...s].length;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (ts) => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const toLocalInput = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const now = () => Date.now() + skew;
+function dayLabel(ts) {
+  const d = new Date(ts), t = new Date(now()); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t) / 864e5);
+  const base = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  return diff === 0 ? `Сегодня · ${base}` : diff === 1 ? `Завтра · ${base}` : diff === -1 ? `Вчера · ${base}` : base;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-App': '1' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = '/login'; throw new Error('Нужно войти'); }
+  if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
+  return j;
+}
+async function load() {
+  S = await api('GET', '/api/state');
+  skew = S.now - Date.now();
+  render();
+  loadStats();
+}
+
+// ---------- композер ----------
+function splitPosts(raw) { return raw.split(/^\s*-{3,}\s*$/m).map((s) => s.trim()).filter(Boolean); }
+function upcomingSlots(n) {
+  if (!S) return [];
+  const { slots_weekday: wd, slots_weekend: we } = S.settings;
+  const taken = S.posts.filter((p) => ['queued', 'publishing', 'published'].includes(p.status)).map((p) => p.scheduled_at);
+  const out = []; const d0 = new Date(now()); d0.setHours(0, 0, 0, 0);
+  for (let d = 0; d < 400 && out.length < n; d++) {
+    const date = new Date(d0); date.setDate(d0.getDate() + d);
+    for (const s of (date.getDay() % 6 === 0 ? we : wd)) {
+      const [h, m] = s.split(':').map(Number); const t = new Date(date); t.setHours(h, m, 0, 0); const ts = +t;
+      if (ts < now() + 60e3 || [...taken, ...out].some((x) => Math.abs(x - ts) < 20 * 60e3)) continue;
+      out.push(ts); if (out.length >= n) break;
+    }
+    if (!wd.length && !we.length) break;
+  }
+  return out;
+}
+function updateCompose() {
+  const posts = splitPosts($('#compose').value);
+  const over = posts.map((p, i) => [i, clen(p)]).filter(([, l]) => l > MAXLEN);
+  $('#detect').innerHTML = posts.length
+    ? `<span class="pill">Постов: ${posts.length}</span>` + over.map(([i, l]) => `<span class="pill bad">№${i + 1}: ${l}/500</span>`).join('')
+      + (posts.length === 1 ? `<span class="pill">${clen(posts[0])}/500</span>` : '')
+    : '';
+  $('#addBtn').disabled = !posts.length || over.length > 0;
+  $('#addBtn').textContent = posts.length > 1 ? `Добавить ${posts.length}` : 'Добавить';
+  $('#atBox').style.display = mode === 'at' ? 'grid' : 'none';
+  let times = [];
+  if (mode === 'slots') times = upcomingSlots(posts.length);
+  else if (mode === 'at') { const st = +new Date($('#atTime').value); const step = (+$('#atStep').value || 60) * 60e3; if (st) times = posts.map((_, i) => st + i * step); }
+  else times = posts.map((_, i) => now() + i * (S?.settings.min_gap_min || 3) * 60e3);
+  const pv = $('#preview');
+  if (posts.length && times.length) {
+    pv.style.display = 'block';
+    pv.innerHTML = posts.map((p, i) => times[i] ? `<div><b>${new Date(times[i]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} ${hm(times[i])}</b><span>${esc(p.split('\n')[0])}</span></div>` : '').join('');
+  } else pv.style.display = 'none';
+}
+$('#compose').addEventListener('input', updateCompose);
+$('#atTime').addEventListener('input', updateCompose);
+$('#atStep').addEventListener('input', updateCompose);
+$$('#modeSeg button').forEach((b) => b.onclick = () => {
+  mode = b.dataset.m; $$('#modeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  if (mode === 'at' && !$('#atTime').value) $('#atTime').value = toLocalInput(now() + 30 * 60e3);
+  updateCompose();
+});
+$('#addBtn').onclick = async () => {
+  const texts = splitPosts($('#compose').value);
+  try {
+    $('#addBtn').disabled = true;
+    const r = await api('POST', '/api/posts', { texts, mode, at: mode === 'at' ? +new Date($('#atTime').value) : undefined, stepMin: +$('#atStep').value });
+    $('#compose').value = ''; updateCompose();
+    toast(`Добавлено: ${r.count}`);
+    load();
+  } catch (e) { toast(e.message); updateCompose(); }
+};
+
+// ---------- рендер ----------
+function render() {
+  const st = S.settings;
+  const a = $('#acct');
+  a.innerHTML = st.connected ? `<span class="dot on"></span><span>@${esc(st.username)}</span>` : `<span class="dot"></span><span>не подключён</span>`;
+  const m = $('#mode');
+  m.className = `chip mode ${st.dry_run ? 'test' : 'live'}`;
+  m.textContent = st.dry_run ? 'Тестовый режим' : 'Боевой режим';
+  $('#logout').style.display = st.auth ? '' : 'none';
+  if (st.sites && st.sites.length > 1) {
+    const box = $('#sites'); box.style.display = '';
+    box.innerHTML = st.sites.map((x) => `<button class="${x.current ? 'on' : ''}" data-to="${x.label.replace(/"/g, '&quot;')}">${x.label.replace(/</g, '&lt;')}</button>`).join('');
+    box.onclick = (e) => { const b = e.target.closest('button'); if (b && !b.classList.contains('on')) location.href = '/go?to=' + encodeURIComponent(b.dataset.to); };
+    if (st.site_label) { $('#siteName').textContent = st.site_label; document.title = st.site_label + ' · Threads Poster'; }
+  }
+
+  const posts = S.posts;
+  const queued = posts.filter((p) => p.status === 'queued' && p.platform !== 'ig_reel');
+  const t0 = new Date(now()); t0.setHours(0, 0, 0, 0);
+  const today = posts.filter((p) => p.status === 'published' && p.published_at >= +t0);
+  const bad = posts.filter((p) => p.status === 'failed' || p.status === 'missed');
+  $('#cQueued').textContent = queued.length;
+  const last = queued.at(-1);
+  $('#cQueuedS').textContent = last ? `до ${new Date(last.scheduled_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}` : 'пусто';
+  $('#cToday').textContent = today.length;
+  $('#cTodayS').textContent = today.length ? `последний в ${hm(today.at(-1).published_at)}` : ' ';
+  $('#cBad').textContent = bad.length;
+  $('#cBad').style.color = bad.length ? 'var(--err)' : '';
+
+  renderTimeline();
+  renderLog();
+  if (view === 'reels') renderReels();
+  tickClock();
+  updateCompose();
+}
+
+function badge(p) {
+  if (p.status === 'published') return p.simulated ? '<span class="badge b-test">тест ✓</span>' : '<span class="badge b-published">опубликован</span>';
+  return { queued: '<span class="badge b-queued">в очереди</span>', publishing: '<span class="badge b-publishing">публикуется…</span>', failed: '<span class="badge b-failed">ошибка</span>', missed: '<span class="badge b-missed">пропущен</span>' }[p.status] || '';
+}
+function renderTimeline() {
+  let list = S.posts;
+  if (filter === 'upcoming') list = list.filter((p) => p.status !== 'published');
+  if (filter === 'done') list = list.filter((p) => p.status === 'published').reverse();
+  const next = S.posts.find((p) => p.status === 'queued');
+  if (!list.length) {
+    $('#timeline').innerHTML = `<div class="empty">${filter === 'done' ? 'Пока ничего не вышло' : 'Очередь пуста — добавьте посты слева'}</div>`;
+    return;
+  }
+  const groups = new Map();
+  for (const p of list) {
+    const ts = p.status === 'published' ? p.published_at : p.scheduled_at;
+    const k = new Date(ts).toDateString();
+    if (!groups.has(k)) groups.set(k, { ts, items: [] });
+    groups.get(k).items.push(p);
+  }
+  $('#timeline').innerHTML = [...groups.values()].map((g) => `
+    <div class="day"><div class="dayh">${esc(dayLabel(g.ts))} <span>· ${g.items.length}</span></div>
+    ${g.items.map((p) => {
+      const ts = p.status === 'published' ? p.published_at : p.scheduled_at;
+      const editable = !['published', 'publishing', 'processing'].includes(p.status);
+      const late = p.status === 'published' && p.published_at - p.scheduled_at > 5 * 60e3 ? ` · план ${hm(p.scheduled_at)}` : '';
+      return `<div class="post ${p.status} ${next && p.id === next.id ? 'next' : ''}" data-id="${p.id}">
+        <div class="time">${hm(ts)}<small>#${p.id}</small></div>
+        <div>
+          <div class="txt">${esc(p.text)}</div>
+          ${p.platform !== 'ig_reel' && p.media_file && p.status !== 'published' ? `<div class="pimgs">${p.media_file.split(',').map((f) => `<img src="/media/${esc(f)}" alt="Картинка к посту" loading="lazy">`).join('')}</div>` : ''}
+          <div class="meta">${p.platform === 'ig_reel' ? '<span class="badge b-reel">🎬 Reels</span>' : ''}${p.status === 'processing' ? '<span class="badge b-processing">Instagram обрабатывает…</span>' : badge(p)}${p.platform === 'ig_reel' && p.m_views != null ? `<span class="pstat">👁 ${fmt(p.m_views)} · ❤️ ${p.m_likes ?? 0} · 💬 ${p.m_comments ?? 0}</span>` : ''}${p.views != null ? `<span class="pstat" title="просмотры · лайки · ответы · репосты">👁 ${fmt(p.views)} · ❤️ ${p.likes} · 💬 ${p.replies} · 🔁 ${p.reposts + (p.quotes || 0)}</span>` : `<span>${clen(p.text)} симв.${late}</span>`}
+            ${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank">открыть в Threads ↗</a>` : ''}</div>
+          ${p.error && p.status !== 'published' ? `<div class="err">${esc(p.error)}</div>` : ''}
+        </div>
+        <div class="acts">
+          ${editable ? `<button class="ghost" data-act="now" title="Опубликовать сейчас">▶</button><button class="ghost" data-act="edit" title="Изменить">✎</button>` : ''}
+          ${!['publishing', 'processing'].includes(p.status) ? `<button class="ghost" data-act="del" title="Удалить">🗑</button>` : ''}
+        </div>
+      </div>`;
+    }).join('')}</div>`).join('');
+}
+async function timelineClick(e) {
+  const post = e.target.closest('.post'); if (!post) return;
+  const id = +post.dataset.id;
+  if (e.target.classList.contains('txt')) return e.target.classList.toggle('open');
+  const act = e.target.closest('[data-act]')?.dataset.act; if (!act) return;
+  const p = S.posts.find((x) => x.id === id);
+  try {
+    if (act === 'now') { await api('POST', `/api/posts/${id}/now`); toast('Публикую…'); }
+    if (act === 'del') {
+      if (post.dataset.confirm !== '1') { post.dataset.confirm = '1'; e.target.closest('button').textContent = 'удалить?'; setTimeout(() => { delete post.dataset.confirm; renderTimeline(); }, 3000); return; }
+      await api('DELETE', `/api/posts/${id}`);
+    }
+    if (act === 'edit') {
+      editId = id; $('#editTitle').textContent = `Пост #${id}`;
+      $('#eText').value = p.text; $('#eTime').value = toLocalInput(p.status === 'queued' ? p.scheduled_at : now() + 10 * 60e3);
+      $('#eCount').textContent = `${clen(p.text)}/${p.platform === 'ig_reel' ? 2200 : 500}`;
+      eImgs = p.platform === 'ig_reel' || !p.media_file ? [] : p.media_file.split(',');
+      $('#eImgBox').hidden = p.platform === 'ig_reel';
+      renderEImgs();
+      $('#editDlg').showModal(); return;
+    }
+    load();
+  } catch (err) { toast(err.message); }
+}
+$('#timeline').addEventListener('click', timelineClick);
+$$('#filterSeg button').forEach((b) => b.onclick = () => { filter = b.dataset.f; $$('#filterSeg button').forEach((x) => x.classList.toggle('on', x === b)); renderTimeline(); });
+$('#eText').addEventListener('input', () => { const lim = S.posts.find((x) => x.id === editId)?.platform === 'ig_reel' ? 2200 : 500; const l = clen($('#eText').value); $('#eCount').textContent = `${l}/${lim}`; $('#eCount').style.color = l > lim ? 'var(--err)' : ''; });
+let eImgs = [];
+function renderEImgs() {
+  $('#eImgs').innerHTML = eImgs.map((f, i) => `<div class="im"><img src="/media/${esc(f)}" alt="Картинка ${i + 1}"><button type="button" data-rm="${i}" title="Убрать">✕</button></div>`).join('');
+  $('#eImgHint').textContent = eImgs.length > 1 ? `Карусель из ${eImgs.length} картинок` : eImgs.length ? 'Пост с картинкой' : '';
+}
+$('#eImgs').addEventListener('click', (e) => { const i = e.target.dataset.rm; if (i !== undefined) { eImgs.splice(+i, 1); renderEImgs(); } });
+// уменьшаем до 1440 px и сохраняем в JPEG, чтобы Threads точно принял и загрузка была быстрой
+function shrinkImage(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1440 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => b ? ok(b) : fail(new Error('Не получилось обработать картинку')), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => fail(new Error(`Браузер не открыл «${file.name}». Нужен JPG или PNG`));
+    img.src = URL.createObjectURL(file);
+  });
+}
+$('#eImgInput').addEventListener('change', async (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  for (const f of files) {
+    if (eImgs.length >= 10) { toast('Не больше 10 картинок'); break; }
+    try {
+      $('#eImgHint').textContent = `Загружаю ${f.name}…`;
+      const blob = await shrinkImage(f);
+      const r = await fetch('/api/images/upload', { method: 'POST', headers: { 'X-App': '1', 'Content-Type': 'image/jpeg' }, body: blob });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
+      eImgs.push(j.file); renderEImgs();
+    } catch (err) { toast(err.message); renderEImgs(); }
+  }
+});
+$('#eSave').onclick = async () => {
+  try {
+    await api('PATCH', `/api/posts/${editId}`, { text: $('#eText').value, scheduled_at: +new Date($('#eTime').value) });
+    if (!$('#eImgBox').hidden) await api('POST', `/api/posts/${editId}/images`, { files: eImgs });
+    $('#editDlg').close(); toast('Сохранено'); load();
+  }
+  catch (e) { toast(e.message); }
+};
+
+function renderLog() {
+  const maxId = S.log[0]?.id || 0;
+  $('#log').innerHTML = S.log.map((l) => `<div class="${lastLogId && l.id > lastLogId ? 'fresh' : ''}"><time>${new Date(l.ts).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })} ${hm(l.ts)}</time><span class="l-${l.level}">${esc(l.msg)}</span></div>`).join('') || '<div><span class="hint">Пока пусто</span></div>';
+  lastLogId = maxId;
+}
+
+function tickClock() {
+  const n = new Date(now());
+  $('#clock').textContent = n.toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (!S) return;
+  const next = S.posts.find((p) => p.platform !== 'ig_reel' && (p.status === 'queued' || p.status === 'publishing'));
+  if (!next) { $('#nextIn').textContent = '—'; $('#nextTxt').textContent = 'Очередь пуста'; return; }
+  if (next.status === 'publishing') { $('#nextIn').textContent = 'сейчас'; $('#nextTxt').textContent = next.text.split('\n')[0]; return; }
+  const d = Math.max(0, next.scheduled_at - n);
+  const h = Math.floor(d / 36e5), m = Math.floor(d % 36e5 / 6e4), s = Math.floor(d % 6e4 / 1e3);
+  $('#nextIn').textContent = d < 15e3 ? 'вот-вот…' : h > 47 ? `${Math.floor(h / 24)} дн.` : `${h ? h + ':' : ''}${pad(m)}:${pad(s)}`;
+  $('#nextTxt').textContent = `${hm(next.scheduled_at)} · ${next.text.split('\n')[0]}`;
+}
+setInterval(tickClock, 1000);
+
+// ---------- настройки ----------
+function fillSettings() {
+  const st = S.settings;
+  $('#connState').innerHTML = st.connected
+    ? `✅ Подключён <b>@${esc(st.username)}</b>${st.token_expires_at ? ` · токен до ${new Date(st.token_expires_at).toLocaleDateString('ru-RU')} (продлевается сам)` : ''}`
+    : '⚪ Не подключён. Пока работает только тестовый режим.';
+  $('#token').value = ''; $('#appSecret').value = '';
+  $('#appId').value = st.app_id || ''; $('#appSecret2').value = ''; $('#appSecret2').placeholder = st.has_app_secret ? 'сохранён ••••' : '32 символа';
+  $('#redirUrl').value = location.origin + '/oauth/callback';
+  $('#igRedirUrl').value = location.origin + '/oauth/ig/callback';
+  $('#fbRedirUrl').value = location.origin + '/oauth/fb/callback';
+  $('#fbAppId').value = st.fb_app_id || ''; $('#fbConfigId').value = st.fb_config_id || ''; $('#fbAppSecret').value = ''; $('#fbAppSecret').placeholder = st.fb_has_secret ? 'сохранён ••••' : '32 символа';
+  $('#igAppId').value = st.ig_app_id || ''; $('#igAppSecret').value = ''; $('#igAppSecret').placeholder = st.ig_has_secret ? 'сохранён ••••' : '32 символа';
+  $('#igConnState').innerHTML = st.ig_connected ? `✅ Подключён <b>@${esc(st.ig_username)}</b>` : '⚪ Instagram не подключён';
+  $('#appSecret').placeholder = st.has_app_secret ? 'сохранён ••••' : '32 символа';
+  $('#sLive').checked = !st.dry_run;
+  $('#sWd').value = st.slots_weekday.join(', ');
+  $('#sWe').value = st.slots_weekend.join(', ');
+  $('#sGap').value = st.min_gap_min; $('#sLate').value = st.max_late_hours;
+  $('#aiState').innerHTML = st.has_ai ? '✅ Ключ сохранён. Чтобы заменить, вставьте новый.' : '⚪ Ключа нет: вкладка «Идеи» собирает посты, но не переделывает.';
+  $('#sAwake').checked = st.keep_awake; $('#sNotify').checked = st.notify;
+  $$('.mac-only').forEach((el) => el.style.display = st.is_mac ? '' : 'none');
+}
+$('#openSettings').onclick = () => { fillSettings(); loadBio(); $('#settings').showModal(); };
+$('#mode').onclick = async () => {
+  const goLive = S.settings.dry_run;
+  if (goLive && !S.settings.connected) { fillSettings(); $('#settings').showModal(); toast('Сначала подключите Threads'); return; }
+  await api('POST', '/api/settings', { dry_run: !goLive }); load();
+};
+$$('[data-close]').forEach((b) => b.onclick = () => b.closest('dialog').close());
+$('#saveToken').onclick = async () => {
+  const token = $('#token').value.trim(); if (!token) return toast('Вставьте токен');
+  $('#saveToken').disabled = true; $('#saveToken').textContent = 'Проверяю…';
+  try { const r = await api('POST', '/api/token', { token, app_secret: $('#appSecret').value.trim() }); toast(`Подключено: @${r.username}`); await load(); fillSettings(); }
+  catch (e) { toast(e.message); }
+  finally { $('#saveToken').disabled = false; $('#saveToken').textContent = 'Подключить'; }
+};
+$('#disconnect').onclick = async () => { await api('POST', '/api/token/disconnect'); await load(); fillSettings(); };
+$('#testNotify').onclick = () => api('POST', '/api/test-notify');
+$('#saveSettings').onclick = async () => {
+  const live = $('#sLive').checked;
+  if (live && !S.settings.connected) return toast('Для боевого режима подключите Threads');
+  try {
+    await api('POST', '/api/settings', {
+      dry_run: !live, slots_weekday: $('#sWd').value, slots_weekend: $('#sWe').value,
+      min_gap_min: +$('#sGap').value, max_late_hours: +$('#sLate').value, keep_awake: $('#sAwake').checked, notify: $('#sNotify').checked,
+    });
+    $('#settings').close(); toast('Сохранено'); load();
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- статистика ----------
+const fmt = (n) => n == null ? '—' : n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.0', '') + 'к' : String(n);
+const DOW = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+let statsAt = 0;
+function bars(el, items, label, isSlot) {
+  const max = Math.max(1, ...items.map((x) => x.median));
+  const withData = items.filter((x) => x.n >= 3).sort((a, b) => b.median - a.median);
+  const best = new Set(withData.slice(0, 3).map((x) => x.key));
+  el.innerHTML = items.map((x) => `<div class="b" title="${esc(label(x))}: обычно ${x.median} просмотров · постов: ${x.n}">
+    <div class="bar ${best.has(x.key) ? 'best' : ''} ${isSlot && isSlot(x) ? 'slot' : ''}" style="height:${x.n ? Math.max(3, x.median / max * 100) : 0}%"></div>
+    <div class="lb">${x.short}</div></div>`).join('');
+}
+async function loadStats(force) {
+  if (!S?.settings.connected) { $('#statsPanel').style.display = 'none'; return; }
+  if (!force && Date.now() - statsAt < 30000) return;
+  statsAt = Date.now();
+  let st; try { st = await api('GET', '/api/stats'); } catch { return; }
+  $('#statsPanel').style.display = '';
+  if (!st.total_posts) { $('#statsUpd').textContent = 'собираю данные из Threads, это займёт пару минут…'; return; }
+  $('#stF').textContent = fmt(st.followers);
+  $('#stFs').innerHTML = st.followers_delta == null ? 'прирост появится через пару дней' : `<span class="${st.followers_delta >= 0 ? 'up' : 'down'}">${st.followers_delta >= 0 ? '+' : ''}${st.followers_delta}</span> с ${new Date(st.followers_since).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}`;
+  $('#stPV').textContent = fmt(st.post_views_7d);
+  $('#stPVs').textContent = `${st.posts_7d} постов вышло`;
+  $('#stPr').textContent = fmt(st.profile_views_7d);
+  $('#stPrs').textContent = `сегодня ${fmt(st.profile_views_today)}`;
+  $('#stMed').textContent = fmt(st.median_views);
+  $('#stSample').textContent = `· ${st.sample} постов`;
+  const slots = new Set([...S.settings.slots_weekday, ...S.settings.slots_weekend].map((t) => +t.split(':')[0]));
+  bars($('#byHour'), st.by_hour.map((x) => ({ ...x, key: x.h, short: x.h % 3 === 0 ? x.h : '' })), (x) => `${pad(x.h)}:00–${pad(x.h)}:59`, (x) => slots.has(x.h));
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  bars($('#byDow'), order.map((d) => st.by_dow[d]).map((x) => ({ ...x, key: x.d, short: DOW[x.d] })), (x) => DOW[x.d]);
+  $('#topPosts').innerHTML = st.top.map((p) => `<a href="${esc(p.permalink || '#')}" target="_blank"><span class="tv">👁 ${fmt(p.views)}</span><span class="tt">${esc(p.text.split('\n')[0] || '(без текста)')}</span><span class="tm">❤️ ${p.likes} · 💬 ${p.replies} · ${new Date(p.ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span></a>`).join('');
+  $('#statsUpd').textContent = st.updated_at ? `обновлено ${hm(st.updated_at)}` : '';
+}
+$('#statsRefresh').onclick = async () => { await api('POST', '/api/stats/refresh'); toast('Обновляю статистику…'); setTimeout(() => loadStats(true), 8000); };
+try { if (localStorage.getItem('tp_stats_collapsed') === '1') { $('#statsBody').style.display = 'none'; $('#statsToggle').textContent = 'развернуть'; } } catch {}
+$('#statsToggle').onclick = () => {
+  const hide = $('#statsBody').style.display !== 'none';
+  $('#statsBody').style.display = hide ? 'none' : ''; $('#statsToggle').textContent = hide ? 'развернуть' : 'свернуть';
+  try { localStorage.setItem('tp_stats_collapsed', hide ? '1' : '0'); } catch {}
+};
+
+// ---------- идеи ----------
+let IDEAS = null, ideaSeg = 'found', view = 'schedule';
+const rewrites = new Map(); // key -> {loading, variants, error}
+function setView(v) {
+  view = v;
+  $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  $('#scheduleView').style.display = v === 'schedule' ? '' : 'none';
+  $('#ideasView').style.display = v === 'ideas' ? '' : 'none';
+  $('#reelsView').style.display = v === 'reels' ? '' : 'none';
+  if (v === 'reels') renderReels();
+  try { localStorage.setItem('tp_view', v); } catch {}
+  if (v === 'ideas') loadIdeas();
+}
+$$('#tabs button').forEach((b) => b.onclick = () => setView(b.dataset.v));
+async function loadIdeas() {
+  try { IDEAS = await api('GET', '/api/ideas'); } catch (e) { toast(e.message); return; }
+  if (document.activeElement !== $('#kwInput')) $('#kwInput').value = IDEAS.keywords.join(', ');
+  const pr = IDEAS.progress;
+  $('#searchNow').disabled = !!IDEAS.searching;
+  $('#searchNow').innerHTML = IDEAS.searching ? '<span class="spinner"></span> Ищу…' : 'Искать сейчас';
+  if (IDEAS.searching) $('#searchInfo').innerHTML = pr ? `«${esc(pr.kw)}» · ${pr.done + 1} из ${pr.total}` : 'запускаю…';
+  else $('#searchInfo').textContent = IDEAS.search_at ? `последний поиск ${new Date(IDEAS.search_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'поиска ещё не было';
+  renderIdeas();
+}
+function variantBlock(key) {
+  const r = rewrites.get(key);
+  if (!r) return '';
+  if (r.loading) return `<div class="var"><span class="spinner"></span> Claude пишет 3 варианта в вашем стиле… (~20–40 сек)</div>`;
+  if (r.error) return `<div class="var" style="color:var(--err)">${esc(r.error)}</div>`;
+  return r.variants.map((v, i) => `<div class="var" data-key="${esc(key)}" data-i="${i}">
+    <div class="vh"><b>Вариант ${i + 1}</b> · ${esc(v.angle)} ${v.needs_detail ? '<span class="badge b-missed">⚠️ допишите деталь</span>' : ''}<span class="grow"></span><span class="vlen">${v.len}/500</span></div>
+    <textarea rows="${Math.min(10, v.text.split('\n').length + 2)}">${esc(v.text)}</textarea>
+    <div class="vacts">
+      <button class="primary" data-va="gap">В ближайшее окно${IDEAS?.next_gap ? ` · ${new Date(IDEAS.next_gap).toLocaleDateString('ru-RU', { weekday: 'short' })} ${hm(IDEAS.next_gap)}` : ''}</button>
+      <button data-va="now">Опубликовать сейчас</button>
+      <input type="datetime-local" style="width:auto" data-vt>
+      <button data-va="at">В это время</button>
+    </div></div>`).join('');
+}
+function ideaCard(key, text, srcHtml, extraBtns, cls = '') {
+  return `<div class="idea ${cls}" data-key="${esc(key)}">
+    <div class="src">${srcHtml}</div>
+    <div class="itxt">${esc(text)}</div>
+    <div class="iacts">
+      <button class="primary" data-ia="rewrite" ${IDEAS.has_ai ? '' : 'disabled title="Добавьте ключ Claude API в Настройках"'}>✨ Переделать под меня</button>
+      <input placeholder="пожелание, например: про автосервисы" data-note style="width:auto;flex:1;min-width:160px;max-width:320px">
+      ${extraBtns}
+    </div>
+    ${variantBlock(key)}
+  </div>`;
+}
+function renderIdeas() {
+  if (!IDEAS) return;
+  $$('#ideaSeg button').forEach((b) => b.classList.toggle('on', b.dataset.s === ideaSeg));
+  let head = '';
+  if (!IDEAS.has_ai) head += `<div class="pbody"><div class="warnbox">Чтобы переделывать посты, добавьте ключ Claude API: Настройки → «ИИ для переделки». Пока можно собирать идеи.</div></div>`;
+  if (ideaSeg === 'found') {
+    if (IDEAS.search_error) head += `<div class="pbody"><div class="warnbox">${esc(IDEAS.search_error)}</div></div>`;
+    const list = IDEAS.ideas;
+    $('#ideasBox').innerHTML = head + (list.length ? list.map((x) => ideaCard(`i${x.id}`, x.text,
+      `${x.source === 'manual' ? '<span class="pill">добавлено вручную</span>' : `<span class="pill">${esc(x.keyword || '')}</span>${x.username ? `<span>@${esc(x.username)}</span>` : ''}<span>#${x.rank} в поиске</span>`}
+       ${x.ts ? `<span>${new Date(x.ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>` : ''}
+       ${x.permalink ? `<a href="${esc(x.permalink)}" target="_blank">открыть ↗</a>` : ''}${x.status === 'used' ? '<span class="badge b-published">использовано</span>' : ''}`,
+      `<button class="ghost" data-ia="hide" title="Скрыть">✕</button>`, x.status === 'used' ? 'used' : '')).join('')
+      : '<div class="empty">Пока пусто. Найденные посты появятся здесь, а пока можно добавить пост вручную или переделать свой хит во вкладке «Мои хиты».</div>');
+  } else {
+    $('#ideasBox').innerHTML = head + (IDEAS.own.length ? IDEAS.own.map((x) => ideaCard(`o${x.threads_id}`, x.text,
+      `<span class="pstat">👁 ${fmt(x.views)} · ❤️ ${x.likes} · 💬 ${x.replies}</span><span>${new Date(x.ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })}</span>${x.permalink ? `<a href="${esc(x.permalink)}" target="_blank">открыть ↗</a>` : ''}`, '')).join('')
+      : '<div class="empty">Статистика ещё собирается</div>');
+  }
+}
+$$('#ideaSeg button').forEach((b) => b.onclick = () => { ideaSeg = b.dataset.s; renderIdeas(); });
+function ideaText(key) {
+  if (key[0] === 'i') return IDEAS.ideas.find((x) => `i${x.id}` === key)?.text;
+  return IDEAS.own.find((x) => `o${x.threads_id}` === key)?.text;
+}
+$('#ideasBox').addEventListener('click', async (e) => {
+  const card = e.target.closest('.idea'); if (!card) return;
+  const key = card.dataset.key;
+  if (e.target.classList.contains('itxt')) return e.target.classList.toggle('open');
+  const ia = e.target.closest('[data-ia]')?.dataset.ia;
+  if (ia === 'hide') { await api('POST', `/api/ideas/${key.slice(1)}/hide`); return loadIdeas(); }
+  if (ia === 'rewrite') {
+    const note = card.querySelector('[data-note]').value;
+    rewrites.set(key, { loading: true }); renderIdeas();
+    try { const r = await api('POST', '/api/rewrite', { text: ideaText(key), note }); rewrites.set(key, { variants: r.variants }); }
+    catch (err) { rewrites.set(key, { error: err.message }); }
+    renderIdeas(); return;
+  }
+  const va = e.target.closest('[data-va]')?.dataset.va; if (!va) return;
+  const box = e.target.closest('.var');
+  const text = box.querySelector('textarea').value.trim();
+  if (clen(text) > MAXLEN) return toast(`Длиннее 500 символов (${clen(text)})`);
+  if (text.includes('⚠️')) return toast('Сначала допишите места с ⚠️');
+  const body = { texts: [text], mode: va };
+  if (va === 'at') { const t = +new Date(box.querySelector('[data-vt]').value); if (!t) return toast('Выберите время'); body.at = t; }
+  try {
+    await api('POST', '/api/posts', body);
+    if (key[0] === 'i') await api('POST', `/api/ideas/${key.slice(1)}/used`);
+    rewrites.delete(key);
+    toast(va === 'now' ? 'Публикую…' : 'Поставлено в очередь');
+    await load(); loadIdeas();
+  } catch (err) { toast(err.message); }
+});
+$('#ideasBox').addEventListener('input', (e) => {
+  if (e.target.tagName !== 'TEXTAREA') return;
+  const box = e.target.closest('.var'); const l = clen(e.target.value);
+  box.querySelector('.vlen').textContent = `${l}/500`; box.querySelector('.vlen').style.color = l > 500 ? 'var(--err)' : '';
+});
+$('#kwSave').onclick = async () => { try { await api('POST', '/api/ideas/keywords', { keywords: $('#kwInput').value }); toast('Слова сохранены'); loadIdeas(); } catch (e) { toast(e.message); } };
+$('#searchNow').onclick = async () => {
+  try {
+    await api('POST', '/api/ideas/keywords', { keywords: $('#kwInput').value });
+    await api('POST', '/api/ideas/search');
+    $('#searchNow').disabled = true; $('#searchNow').innerHTML = '<span class="spinner"></span> Ищу…';
+    const poll = setInterval(async () => { await loadIdeas(); if (!IDEAS.searching) { clearInterval(poll); toast(IDEAS.search_error ? 'Поиск закончен — см. сообщение' : 'Поиск закончен'); } }, 1500);
+  } catch (e) { toast(e.message); }
+};
+$('#manualAdd').onclick = async () => {
+  try { await api('POST', '/api/ideas', { text: $('#manualText').value, permalink: $('#manualLink').value }); $('#manualText').value = ''; $('#manualLink').value = ''; ideaSeg = 'found'; toast('Добавлено'); loadIdeas(); }
+  catch (e) { toast(e.message); }
+};
+$('#saveAiKey').onclick = async () => {
+  try { await api('POST', '/api/anthropic-key', { key: $('#aiKey').value }); $('#aiKey').value = ''; toast('Ключ сохранён'); await load(); fillSettings(); if (view === 'ideas') loadIdeas(); }
+  catch (e) { toast(e.message); }
+};
+try { const sv = localStorage.getItem('tp_view'); if (sv === 'ideas' || sv === 'reels') setTimeout(() => setView(sv), 0); } catch {}
+
+// ---------- вход через Threads ----------
+$('#copyRedir').onclick = async () => { try { await navigator.clipboard.writeText($('#redirUrl').value); toast('Скопировано'); } catch { $('#redirUrl').select(); } };
+$('#oauthGo').onclick = async () => {
+  try {
+    await api('POST', '/api/app-keys', { app_id: $('#appId').value, app_secret: $('#appSecret2').value });
+    location.href = '/oauth/start';
+  } catch (e) { toast(e.message); }
+};
+(() => {
+  const q = new URLSearchParams(location.search); const o = q.get('oauth'); if (!o) return;
+  const msg = { igok: '✅ Instagram подключён — можно публиковать Reels', ok: '✅ Threads подключён со всеми правами', cancel: 'Вход отменён', badstate: 'Вход устарел, попробуйте ещё раз', nokeys: 'Сначала укажите App ID и секрет', fail: 'Не получилось: ' + (q.get('msg') || '') }[o];
+  history.replaceState(null, '', '/');
+  setTimeout(() => toast(msg || o), 500);
+})();
+
+// ---------- Reels ----------
+let reelFile = null, reelTrial = 'MANUAL', reelWhen = 'slot';
+function reelBadge(p) {
+  if (p.status === 'processing') return '<span class="badge b-processing">Instagram обрабатывает…</span>';
+  return badge(p);
+}
+function renderReels() {
+  if (!S) return;
+  const st = S.settings;
+  $('#igState').innerHTML = st.ig_connected ? `<span class="dot on" style="display:inline-block"></span> @${esc(st.ig_username)}` : '<a href="#" id="igConnLink">подключить Instagram</a>';
+  const l = $('#igConnLink'); if (l) l.onclick = (e) => { e.preventDefault(); fillSettings(); $('#settings').showModal(); };
+  $('#reelSlotsTxt').textContent = (st.reel_slots || []).join(', ');
+  $('#reelSlotBtn').textContent = st.next_reel_slot ? `Ближайшее окно · ${new Date(st.next_reel_slot).toLocaleDateString('ru-RU', { weekday: 'short' })} ${hm(st.next_reel_slot)}` : 'Ближайшее окно';
+  const reels = S.posts.filter((p) => p.platform === 'ig_reel').sort((a, b) => (b.published_at || b.scheduled_at) - (a.published_at || a.scheduled_at));
+  $('#reelList').innerHTML = reels.length ? reels.map((p) => {
+    const showVid = p.media_file && p.status !== 'published';
+    const stats = p.m_views != null ? `<span class="pstat">👁 ${fmt(p.m_views)} · 👤 ${fmt(p.m_reach)} охват · ❤️ ${p.m_likes ?? 0} · 💬 ${p.m_comments ?? 0} · 🔖 ${p.m_saved ?? 0} · ↗ ${p.m_shares ?? 0}</span>` : '';
+    return `<div class="reel post" data-id="${p.id}">
+      ${showVid ? `<video src="/media/${esc(p.media_file)}#t=0.5" preload="metadata" muted playsinline></video>` : '<div class="ph">🎬</div>'}
+      <div>
+        <div class="time" style="font-size:16px">${new Date(p.published_at || p.scheduled_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} · ${hm(p.published_at || p.scheduled_at)}</div>
+        <div class="txt" style="margin-top:4px">${esc(p.text || '(без подписи)')}</div>
+        <div class="meta">${reelBadge(p)}${p.trial ? `<span class="badge b-reel">пробный · ${p.trial === 'MANUAL' ? 'вручную' : 'авто'}</span>` : ''}${stats}
+          ${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank">открыть в Instagram ↗</a>` : ''}</div>
+        ${p.error && p.status !== 'published' ? `<div class="err">${esc(p.error)}</div>` : ''}
+      </div>
+      <div class="acts">${!['published', 'publishing', 'processing'].includes(p.status) ? `<button class="ghost" data-act="now" title="Опубликовать сейчас">▶</button><button class="ghost" data-act="edit" title="Изменить">✎</button>` : ''}${!['publishing', 'processing'].includes(p.status) ? `<button class="ghost" data-act="del" title="Удалить">🗑</button>` : ''}</div>
+    </div>`;
+  }).join('') : '<div class="empty">Роликов пока нет. Загрузите первое видео слева.</div>';
+  updateReelForm();
+}
+$('#reelList').addEventListener('click', (e) => { e.stopPropagation(); const fake = { target: e.target }; timelineClick(fake); });
+function updateReelForm() {
+  const l = clen($('#reelCaption').value);
+  $('#reelCapCount').textContent = `${l}/2200`; $('#reelCapCount').style.color = l > 2200 ? 'var(--err)' : '';
+  $('#trialBox').style.display = $('#reelTrial').checked ? '' : 'none';
+  $('#reelAt').style.display = reelWhen === 'at' ? '' : 'none';
+  $('#reelGo').disabled = !reelFile || l > 2200;
+  $('#reelHint').textContent = !reelFile ? 'Сначала загрузите видео' : (S?.settings.dry_run ? 'Тестовый режим: в Instagram ничего не уйдёт' : '');
+}
+$('#reelCaption').addEventListener('input', updateReelForm);
+$('#reelTrial').addEventListener('change', updateReelForm);
+$$('#trialSeg button').forEach((b) => b.onclick = () => {
+  reelTrial = b.dataset.t; $$('#trialSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  $('#trialHint').textContent = reelTrial === 'MANUAL' ? 'Вы сами решаете в приложении Instagram, показывать ли ролик подписчикам.' : 'Instagram сам покажет ролик подписчикам, если он хорошо зайдёт у неподписчиков.';
+});
+$$('#reelWhen button').forEach((b) => b.onclick = () => {
+  reelWhen = b.dataset.w; $$('#reelWhen button').forEach((x) => x.classList.toggle('on', x === b));
+  if (reelWhen === 'at' && !$('#reelAt').value) $('#reelAt').value = toLocalInput(now() + 60 * 60e3);
+  updateReelForm();
+});
+function uploadReel(f) {
+  if (!f) return;
+  if (!/\.(mp4|mov)$/i.test(f.name) && !/^video\//.test(f.type)) return toast('Нужно видео mp4 или mov');
+  if (f.size > 1024 ** 3) return toast('Видео больше 1 ГБ');
+  reelFile = null; updateReelForm();
+  const prev = $('#reelPrev'); prev.src = URL.createObjectURL(f); prev.style.display = 'block';
+  prev.onloadedmetadata = () => {
+    const d = prev.duration, w = prev.videoWidth, h = prev.videoHeight;
+    const warn = [];
+    if (d < 3) warn.push('короче 3 сек'); if (d > 900) warn.push('длиннее 15 мин');
+    if (w && h && Math.abs(w / h - 9 / 16) > 0.08) warn.push(`пропорции ${w}×${h} — лучше вертикальное 9:16`);
+    $('#reelUpInfo').dataset.meta = `${Math.round(d)} сек · ${w}×${h}${warn.length ? ' · ⚠️ ' + warn.join(', ') : ''}`;
+  };
+  const bar = $('#reelProg'); bar.style.display = 'block'; bar.firstElementChild.style.width = '0';
+  $('#reelUpInfo').textContent = `Загружаю ${(f.size / 1048576).toFixed(1)} МБ…`;
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/reels/upload'); xhr.setRequestHeader('X-App', '1'); xhr.setRequestHeader('Content-Type', 'video/mp4');
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) { const pct = Math.round(e.loaded / e.total * 100); bar.firstElementChild.style.width = pct + '%'; $('#reelUpInfo').textContent = `Загружаю… ${pct}%`; } };
+  xhr.onload = () => {
+    let j = {}; try { j = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 401) { location.href = '/login'; return; }
+    if (xhr.status !== 200) { $('#reelUpInfo').textContent = j.error || `Ошибка загрузки (${xhr.status})`; bar.style.display = 'none'; return; }
+    reelFile = j.file;
+    $('#reelUpInfo').textContent = `✅ Загружено · ${$('#reelUpInfo').dataset.meta || ''}`;
+    updateReelForm();
+  };
+  xhr.onerror = () => { $('#reelUpInfo').textContent = 'Связь оборвалась, попробуйте ещё раз'; bar.style.display = 'none'; };
+  xhr.send(f);
+}
+$('#drop').onclick = () => $('#reelFile').click();
+$('#reelFile').onchange = (e) => uploadReel(e.target.files[0]);
+$('#drop').addEventListener('dragover', (e) => { e.preventDefault(); $('#drop').classList.add('over'); });
+$('#drop').addEventListener('dragleave', () => $('#drop').classList.remove('over'));
+$('#drop').addEventListener('drop', (e) => { e.preventDefault(); $('#drop').classList.remove('over'); uploadReel(e.dataTransfer.files[0]); });
+$('#reelGo').onclick = async () => {
+  const body = { file: reelFile, caption: $('#reelCaption').value, trial: $('#reelTrial').checked ? reelTrial : null, mode: reelWhen };
+  if (reelWhen === 'at') { body.at = +new Date($('#reelAt').value); if (!body.at) return toast('Выберите время'); }
+  try {
+    const r = await api('POST', '/api/reels', body);
+    toast(`Reels поставлен на ${new Date(r.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+    reelFile = null; $('#reelCaption').value = ''; $('#reelPrev').style.display = 'none'; $('#reelPrev').removeAttribute('src'); $('#reelProg').style.display = 'none'; $('#reelUpInfo').textContent = ''; $('#reelFile').value = '';
+    load();
+  } catch (e) { toast(e.message); }
+};
+$('#igOauthGo').onclick = async () => {
+  try { await api('POST', '/api/ig-keys', { app_id: $('#igAppId').value, app_secret: $('#igAppSecret').value }); location.href = '/oauth/ig/start'; }
+  catch (e) { toast(e.message); }
+};
+$('#igTokenSave').onclick = async () => {
+  try { const r = await api('POST', '/api/ig-token', { token: $('#igToken').value }); $('#igToken').value = ''; toast(`Подключён Instagram @${r.username}`); await load(); fillSettings(); }
+  catch (e) { toast(e.message); }
+};
+$('#fbOauthGo').onclick = async () => {
+  try { await api('POST', '/api/fb-keys', { app_id: $('#fbAppId').value, app_secret: $('#fbAppSecret').value, config_id: $('#fbConfigId').value }); location.href = '/oauth/fb/start'; }
+  catch (e) { toast(e.message); }
+};
+$('#copyFbRedir').onclick = async () => { try { await navigator.clipboard.writeText($('#fbRedirUrl').value); toast('Скопировано'); } catch { $('#fbRedirUrl').select(); } };
+$('#bioSave').onclick = async () => {
+  try { await api('POST', '/api/author-profile', { text: $('#bioText').value }); toast('Биография сохранена'); $('#bioInfo').textContent = `${clen($('#bioText').value)} символов`; }
+  catch (e) { toast(e.message); }
+};
+async function loadBio() { try { const r = await api('GET', '/api/author-profile'); $('#bioText').value = r.text || ''; $('#bioInfo').textContent = r.text ? `${clen(r.text)} символов` : 'пусто — используется краткий профиль'; } catch {} }
+$('#igDisconnect').onclick = async () => { await api('POST', '/api/ig-disconnect'); await load(); fillSettings(); };
+$('#copyIgRedir').onclick = async () => { try { await navigator.clipboard.writeText($('#igRedirUrl').value); toast('Скопировано'); } catch { $('#igRedirUrl').select(); } };
+
+// ---------- живое обновление ----------
+function connectSSE() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('update', () => { load(); if (view === 'ideas') loadIdeas(); });
+  es.onopen = () => { $('#live').textContent = '● в эфире'; $('#live').style.color = 'var(--ok)'; load(); };
+  es.onerror = () => { $('#live').textContent = '○ нет связи с программой'; $('#live').style.color = 'var(--err)'; };
+}
+if (location.hash.includes('ideas')) setTimeout(() => setView('ideas'), 0);
+if (location.hash.includes('reels')) setTimeout(() => setView('reels'), 0);
+if (location.hash.includes('nosse')) load(); // служебный режим для скриншотов
+else load().then(connectSSE).catch(() => { $('#live').textContent = '○ программа не запущена'; connectSSE(); });
+</script>
+</body>
+</html>
